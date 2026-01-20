@@ -1,0 +1,203 @@
+let isArabic = false;
+let isDark = false;
+let currentStep = "home";
+let currentQuestion = 0;
+let score = 0;
+let timeLeft = 30;
+let timer;
+
+const title = document.getElementById("title");
+const topButtons = document.getElementById("topButtons");
+const testBtn = document.getElementById("testBtn");
+const testOnlySection = document.getElementById("testOnlySection");
+const anatomyBtn = document.getElementById("anatomyBtn");
+const physiologyBtn = document.getElementById("physiologyBtn");
+const anatomySection = document.getElementById("anatomySection");
+const navButtons = document.getElementById("navButtons");
+const anatomyQuiz = document.getElementById("anatomyQuiz");
+const questionArea = document.getElementById("questionArea");
+const finalResult = document.getElementById("finalResult");
+const resultScreen = document.getElementById("resultScreen");
+const timerDisplay = document.getElementById("timer");
+const langBtn = document.getElementById("langBtn");
+const exitBtn = document.getElementById("exitBtn");
+const showResultBtn = document.getElementById("showResultBtn");
+const themeBtn = document.getElementById("themeBtn");
+const youtubeBtn = document.getElementById("youtubeBtn");
+const mainApp = document.getElementById("mainApp");
+const clickSound = document.getElementById("clickSound");
+
+const YOUTUBE_URL = "https://youtube.com/@aucom35-h2x?si=pK-rvioMZEFBXTVN";
+
+const questions = [
+ {q:"Which muscle acts to protrude the tongue?", options:["Hyoglossus","Genioglossus","Styloglossus","Palatoglossus"], answer:1},
+ {q:"Posterior ethmoidal air cells drain into?", options:["Middle meatus","Inferior meatus","Superior meatus","Sphenoethmoidal recess"], answer:2},
+ {q:"Roof of the middle ear?", options:["Tegmen tympani","Promontory","Umbo","Jugular wall"], answer:0},
+ {q:"Occipital belly innervated by?", options:["Temporal","Zygomatic","Posterior auricular","Marginal mandibular"], answer:2},
+ {q:"Mandibular foramen transmits?", options:["Lingual nerve","Chorda tympani","Mental nerve","Inferior alveolar nerve"], answer:3},
+ {q:"Lymph from tip of tongue drains to?", options:["Submandibular","Submental","Deep cervical","Jugulodigastric"], answer:1},
+ {q:"Parasympathetic to submandibular gland?", options:["Lingual","Chorda tympani","Auriculotemporal","Glossopharyngeal"], answer:1},
+ {q:"Infection spreads to cavernous sinus via?", options:["Facial & ophthalmic veins","Maxillary veins","Occipital veins","External jugular"], answer:0},
+ {q:"Sphenopalatine foramen connects to?", options:["Infratemporal","Middle cranial","Nasal cavity","Oral cavity"], answer:2},
+ {q:"Occipitofrontalis supplied by?", options:["Zygomatic & buccal","Temporal & posterior auricular","Mandibular","Ophthalmic"], answer:1}
+];
+
+function handleClick(fn){
+  clickSound.muted = false;
+  clickSound.currentTime = 0;
+  clickSound.play().catch(()=>{});
+  fn();
+}
+
+/* 🔴 زر YouTube */
+function openYouTube(){
+  window.open(YOUTUBE_URL, "_blank");
+}
+
+function toggleLanguage(){
+  isArabic = !isArabic;
+
+  title.innerText = isArabic ? "جامعة الأنبار" : "ANBAR UNIVERSITY";
+  langBtn.innerText = isArabic ? "English" : "Arabic";
+  exitBtn.innerText = isArabic ? "خروج" : "Exit";
+  testBtn.innerText = isArabic ? "اختبار" : "Test";
+  anatomyBtn.innerText = isArabic ? "التشريح" : "Anatomy";
+  physiologyBtn.innerText = isArabic ? "الفيزيولوجي" : "Physiology";
+  showResultBtn.innerText = isArabic ? "عرض النتيجة" : "Show Result";
+  youtubeBtn.innerText = "YouTube";
+  themeBtn.innerText = isArabic
+    ? (isDark ? "الوضع النهاري" : "الوضع الليلي")
+    : (isDark ? "Light Mode" : "Dark Mode");
+
+  document.body.dir = isArabic ? "rtl" : "ltr";
+}
+
+function toggleTheme(){
+  isDark = !isDark;
+
+  mainApp.classList.toggle("dark", isDark);
+  mainApp.classList.toggle("light", !isDark);
+
+  themeBtn.innerText = isArabic
+    ? (isDark ? "الوضع النهاري" : "الوضع الليلي")
+    : (isDark ? "Light Mode" : "Dark Mode");
+}
+
+function exitApp(){
+  alert(isArabic ? "استخدم زر إغلاق المتصفح للخروج." : "Use browser close button to exit.");
+}
+
+function openTest(){
+  currentStep="test";
+  title.classList.add("hidden");
+  topButtons.classList.add("hidden");
+  testBtn.classList.add("hidden");
+  testOnlySection.classList.remove("hidden");
+  navButtons.classList.remove("hidden");
+}
+
+function openAnatomy(){
+  currentStep="anatomy";
+  physiologyBtn.classList.add("hidden");
+  anatomySection.classList.remove("hidden");
+}
+
+function openPhysiology(){
+  currentStep="physiology";
+  anatomyBtn.classList.add("hidden");
+}
+
+function openAnatomyFirst(){
+  currentStep="quiz";
+  anatomyQuiz.classList.remove("hidden");
+  testOnlySection.classList.add("hidden");
+  anatomySection.classList.add("hidden");
+  resultScreen.classList.add("hidden");
+  finalResult.innerText = "";
+  showResultBtn.classList.add("hidden");
+  currentQuestion = 0;
+  score = 0;
+  showQuestion();
+  startTimer();
+}
+
+function showQuestion(){
+  const q = questions[currentQuestion];
+  let html = `<p>${currentQuestion+1}. ${q.q}</p>`;
+  q.options.forEach((o,i)=>{
+    html += `<label><input type="radio" name="ans" value="${i}"> ${o}</label><br>`;
+  });
+  questionArea.innerHTML = html;
+}
+
+function startTimer(){
+  clearInterval(timer);
+  timeLeft=30;
+  timerDisplay.innerText = (isArabic ? "الوقت: " : "Time: ") + timeLeft;
+
+  timer = setInterval(()=>{
+    timeLeft--;
+    timerDisplay.innerText = (isArabic ? "الوقت: " : "Time: ") + timeLeft;
+    if(timeLeft<=0){ nextQuestion(); }
+  },1000);
+}
+
+function nextQuestion(){
+  clearInterval(timer);
+
+  const selected = document.querySelector('input[name="ans"]:checked');
+  if(selected && parseInt(selected.value)===questions[currentQuestion].answer){
+    score++;
+  }
+
+  currentQuestion++;
+
+  if(currentQuestion<questions.length){
+    showQuestion();
+    startTimer();
+  } else {
+    anatomyQuiz.classList.add("hidden");
+    timerDisplay.innerText="";
+    resultScreen.classList.remove("hidden");
+    showResultBtn.classList.remove("hidden");
+  }
+}
+
+function showFinalResult(){
+  finalResult.innerText =
+    (isArabic ? "نتيجتك: " : "Your Result: ") +
+    score + " / " + questions.length;
+
+  showResultBtn.classList.add("hidden");
+}
+
+function goBack(){
+  clearInterval(timer);
+
+  if(currentStep==="quiz"){
+    anatomyQuiz.classList.add("hidden");
+    testOnlySection.classList.remove("hidden");
+    anatomySection.classList.remove("hidden");
+    currentStep="anatomy";
+  } else {
+    goHome();
+  }
+}
+
+function goHome(){
+  clearInterval(timer);
+  currentStep = "home";
+
+  anatomyQuiz.classList.add("hidden");
+  testOnlySection.classList.add("hidden");
+  anatomySection.classList.add("hidden");
+  resultScreen.classList.add("hidden");
+  showResultBtn.classList.add("hidden");
+
+  physiologyBtn.classList.remove("hidden");
+
+  title.classList.remove("hidden");
+  topButtons.classList.remove("hidden");
+  testBtn.classList.remove("hidden");
+  navButtons.classList.add("hidden");
+}
